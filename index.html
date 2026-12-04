@@ -3,439 +3,234 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AE Smart CDU | Operations</title>
+  <meta name="theme-color" content="#09111a">
+  <title>CDU-04 · Two-phase loop</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080e17;
-      --panel: #101a28;
-      --panel-raised: #142234;
-      --line: #223247;
-      --muted: #8293a8;
-      --text: #e8f0f8;
-      --cyan: #49d7e8;
-      --blue: #6ea8ff;
-      --green: #57d69a;
-      --amber: #ffbf5b;
-      --red: #ff7180;
+      --bg: #09111a;
+      --surface: #101b27;
+      --surface-2: #132231;
+      --edge: #233446;
+      --text: #ebf2f7;
+      --muted: #8a9bad;
+      --cyan: #51d6df;
+      --blue: #79aefa;
+      --amber: #f5bb60;
+      --green: #67d5a0;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 40%, #12202d 0, transparent 56%),
+        var(--bg);
       color: var(--text);
-      font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    button { font: inherit; }
-    .app { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-    aside {
-      background: #0c1420;
-      border-right: 1px solid var(--line);
-      padding: 22px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 30px;
-    }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; }
-    .brand-mark {
-      width: 34px; height: 34px; border-radius: 10px;
-      display: grid; place-items: center; color: var(--cyan);
-      border: 1px solid #27616b; background: #102b36;
-    }
-    .brand-mark svg { width: 21px; height: 21px; }
-    .brand-name { font-weight: 720; letter-spacing: .01em; }
+    .page { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 25px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #28606a; border-radius: 11px; background: #102a34; color: var(--cyan); }
+    .brand-icon svg { width: 22px; }
+    .brand-name { font-weight: 720; letter-spacing: -.01em; }
     .brand-sub { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-    .nav-label { color: #64758a; font-size: 10px; font-weight: 700; letter-spacing: .14em; padding: 0 11px; text-transform: uppercase; }
-    nav { display: grid; gap: 5px; margin-top: -20px; }
-    .nav-item {
-      border: 0; background: transparent; color: #9aabc0; cursor: pointer; border-radius: 8px;
-      padding: 10px 11px; text-align: left; display: flex; align-items: center; gap: 12px;
+    .header-meta { display: flex; align-items: center; gap: 13px; }
+    .tag { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--edge); border-radius: 99px; padding: 5px 10px; color: #b7c5d2; font-size: 10px; letter-spacing: .04em; }
+    .tag.sim { border-color: #5b4929; background: #251e13; color: #ffd17f; }
+    .tag.online { border-color: #275541; background: #11251e; color: #84e2b2; }
+    .indicator { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #67d5a077; }
+    .tag.sim .indicator { background: var(--amber); box-shadow: none; }
+    .heading { margin: 48px 0 22px; display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.045em; line-height: 1.14; }
+    .intro { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .unit { text-align: right; color: var(--muted); font-size: 10px; }
+    .unit strong { color: #d6e0e8; display: block; font-size: 12px; font-weight: 600; }
+    .readings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+    .reading { min-width: 0; padding: 13px 15px; border: 1px solid var(--edge); border-radius: 9px; background: #101a26e8; }
+    .reading-label { color: var(--muted); font-size: 10px; letter-spacing: .065em; text-transform: uppercase; }
+    .reading-value { margin-top: 5px; font-size: 20px; font-weight: 680; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .reading-value small { color: #9eafbf; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+    .diagram-card { position: relative; margin-top: 14px; padding: 18px 20px 0; border: 1px solid var(--edge); border-radius: 12px; background: linear-gradient(160deg, #101b28, #0d1722 78%); overflow: hidden; }
+    .diagram-head { display: flex; align-items: start; justify-content: space-between; gap: 15px; }
+    .diagram-title { font-size: 13px; font-weight: 650; }
+    .diagram-caption { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .direction { color: #93a6b8; font-size: 10px; white-space: nowrap; }
+    .direction b { color: var(--cyan); font-weight: 500; }
+    .diagram { width: 100%; height: auto; min-height: 250px; margin: 5px 0 0; display: block; }
+    .pipe { fill: none; stroke: #284356; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    .flow { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-dasharray: 6 11; stroke-linecap: round; animation: flow 1.8s linear infinite; }
+    .return-flow { stroke: var(--blue); animation-duration: 2.4s; }
+    @keyframes flow { to { stroke-dashoffset: -34; } }
+    .component { fill: #142536; stroke: #38536b; stroke-width: 1.2; }
+    .component-accent { fill: #132a34; stroke: #347987; stroke-width: 1.2; }
+    .component-label { fill: #e7eff6; font-size: 13px; font-weight: 620; }
+    .component-detail { fill: #91a5b9; font-size: 10px; }
+    .pipe-label { fill: #91a7b9; font-size: 10px; font-weight: 560; letter-spacing: .08em; }
+    .sensor-halo { fill: #102e36; stroke: var(--cyan); stroke-width: 1.3; }
+    .sensor-core { fill: var(--cyan); }
+    .sensor-text { fill: #a7dce0; font-size: 9px; font-weight: 600; letter-spacing: .04em; }
+    .flow-mark { fill: var(--cyan); }
+    .loop-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; padding: 12px 3px 14px; border-top: 1px solid #1f2e3e; color: #9aabbb; font-size: 10px; }
+    .legend { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; }
+    .legend-dot.blue { background: var(--blue); }
+    .legend-dot.amber { background: var(--amber); }
+    .legend-note { margin-left: auto; color: #708397; }
+    .bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 13px; }
+    .sensor-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sensor-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--edge); border-radius: 7px; background: #101a26; padding: 7px 10px; color: #c9d6e1; font-size: 10px; }
+    .sensor-chip b { font-weight: 620; }
+    .sensor-chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sensor-chip .indicator { width: 6px; height: 6px; }
+    .note { color: #718397; font-size: 9px; text-align: right; }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 30px, 600px); padding-top: 23px; }
+      .heading { margin-top: 35px; }
+      .readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .diagram-card { padding: 15px 13px 0; }
+      .diagram { min-height: 0; margin: 18px 0; }
+      .diagram .component-label { font-size: 15px; }
+      .diagram .component-detail { font-size: 11px; }
+      .diagram .pipe-label { font-size: 10px; }
+      .diagram .sensor-text { font-size: 10px; }
+      .bottom { align-items: flex-start; flex-direction: column; }
+      .note { text-align: left; }
     }
-    .nav-item svg { width: 17px; height: 17px; opacity: .8; }
-    .nav-item.active { background: #14283a; color: #e7f8fb; box-shadow: inset 2px 0 var(--cyan); }
-    .nav-item:hover { background: #142234; color: var(--text); }
-    .side-bottom { margin-top: auto; }
-    .system-card { border: 1px solid var(--line); background: #101b29; border-radius: 10px; padding: 13px; }
-    .system-card .small { color: var(--muted); font-size: 11px; }
-    .system-status { display: flex; align-items: center; gap: 8px; margin: 7px 0 3px; font-weight: 650; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--green); box-shadow: 0 0 10px #57d69a66; }
-    main { min-width: 0; }
-    header {
-      height: 70px; border-bottom: 1px solid var(--line); padding: 0 30px;
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    @media (max-width: 460px) {
+      .page { width: calc(100% - 24px); padding-top: 17px; }
+      .brand-icon { width: 34px; height: 34px; }
+      .header-meta { gap: 6px; }
+      .tag { padding: 5px 7px; font-size: 9px; }
+      .heading { margin: 30px 0 17px; }
+      .unit { display: none; }
+      .reading { padding: 11px; }
+      .reading-value { font-size: 18px; }
+      .diagram-head { flex-direction: column; gap: 4px; }
+      .direction { font-size: 9px; }
+      .loop-caption { gap: 10px; font-size: 9px; }
+      .legend-note { width: 100%; margin-left: 0; }
+      .sensor-strip { gap: 6px; }
+      .sensor-chip { padding: 7px 8px; }
     }
-    .breadcrumb { color: var(--muted); font-size: 12px; }
-    .breadcrumb strong { color: var(--text); font-weight: 600; }
-    .header-right { display: flex; align-items: center; gap: 18px; }
-    .live-pill, .simulation-pill {
-      font-size: 11px; display: inline-flex; gap: 7px; align-items: center;
-      border-radius: 20px; padding: 5px 9px;
-    }
-    .live-pill { border: 1px solid #245842; color: #78e2ad; background: #10251e; }
-    .simulation-pill { border: 1px solid #5b4927; color: #ffd078; background: #2a2112; }
-    .time { color: #aab8c8; font-variant-numeric: tabular-nums; font-size: 12px; }
-    .avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #263a50; color: #d3e2f1; font-size: 11px; font-weight: 700; }
-    .content { max-width: 1600px; margin: auto; padding: 27px 30px 34px; }
-    .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
-    h1 { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -.03em; }
-    .subtitle { margin-top: 5px; color: var(--muted); font-size: 12px; }
-    .heading-actions { display: flex; gap: 9px; }
-    .button {
-      border: 1px solid var(--line); background: var(--panel); color: #c9d6e4; padding: 8px 12px;
-      border-radius: 7px; cursor: pointer; font-size: 11px; font-weight: 600;
-    }
-    .button:hover { border-color: #47627f; background: var(--panel-raised); }
-    .button.primary { border-color: #276b78; background: #12313a; color: #9debf1; }
-    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 14px; }
-    .card { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-width: 0; }
-    .metric { padding: 15px 16px 13px; position: relative; overflow: hidden; }
-    .metric-top { color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
-    .metric-icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: #182b3d; color: var(--cyan); }
-    .metric-icon svg { width: 15px; height: 15px; }
-    .metric-value { font-size: 26px; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin-top: 9px; }
-    .metric-value span { font-size: 12px; color: #9dafc2; font-weight: 500; letter-spacing: 0; }
-    .metric-foot { margin-top: 3px; color: #8496aa; font-size: 10px; }
-    .good { color: var(--green) !important; }
-    .warn { color: var(--amber) !important; }
-    .main-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, .9fr); gap: 14px; }
-    .section-card { padding: 16px; }
-    .card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .card-title { font-weight: 650; font-size: 13px; }
-    .card-caption { color: var(--muted); font-size: 10px; margin-top: 3px; }
-    .subtle-tag { border: 1px solid var(--line); border-radius: 5px; color: #9dafc2; font-size: 10px; padding: 4px 7px; white-space: nowrap; }
-    .loop-wrap { margin-top: 14px; border: 1px solid #1d2c3e; background: #0d1622; border-radius: 8px; overflow: hidden; }
-    .loop-svg { width: 100%; height: auto; min-height: 205px; display: block; }
-    .loop-line { fill: none; stroke: #2d5064; stroke-width: 9; stroke-linecap: round; }
-    .loop-flow { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-dasharray: 6 9; animation: flow 2s linear infinite; }
-    @keyframes flow { to { stroke-dashoffset: -30; } }
-    .node-box { fill: #132337; stroke: #36506b; stroke-width: 1; }
-    .node-label { fill: #e1edf8; font-size: 12px; font-weight: 600; }
-    .node-sub { fill: #91a5ba; font-size: 9px; }
-    .sensor-ring { fill: #102a32; stroke: var(--cyan); }
-    .sensor-dot { fill: var(--cyan); }
-    .pipe-label { fill: #7790a7; font-size: 9px; }
-    .loop-legend { padding: 10px 13px; border-top: 1px solid #1d2c3e; display: flex; flex-wrap: wrap; gap: 16px; color: #91a1b4; font-size: 10px; }
-    .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-swatch { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
-    .legend-swatch.orange { background: var(--amber); }
-    .legend-swatch.line { height: 2px; width: 14px; border-radius: 0; }
-    .sensor-list { display: grid; gap: 9px; margin-top: 15px; }
-    .sensor-row { display: flex; gap: 11px; align-items: center; border: 1px solid #1d2c3e; background: #0d1622; padding: 10px; border-radius: 7px; }
-    .sensor-glyph { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 7px; color: var(--cyan); background: #112934; }
-    .sensor-glyph svg { width: 16px; height: 16px; }
-    .sensor-info { flex: 1; min-width: 0; }
-    .sensor-name { font-size: 11px; font-weight: 600; }
-    .sensor-location { color: var(--muted); font-size: 9px; margin-top: 2px; }
-    .sensor-reading { text-align: right; font-variant-numeric: tabular-nums; }
-    .sensor-reading strong { display: block; font-size: 12px; }
-    .sensor-reading small { color: var(--muted); font-size: 9px; }
-    .sensor-state { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-    .sensor-state.attention { background: var(--amber); box-shadow: 0 0 8px #ffbf5b66; }
-    .trend-card { margin-top: 14px; }
-    .chart-legend { color: #9bacc0; display: flex; gap: 14px; font-size: 9px; }
-    .chart-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
-    .chart-wrap { height: 160px; margin-top: 12px; position: relative; }
-    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
-    .gridline { stroke: #233348; stroke-width: 1; }
-    .chart-label { fill: #71859c; font-size: 9px; }
-    .chart-ae { fill: none; stroke: var(--cyan); stroke-width: 2; }
-    .chart-temp { fill: none; stroke: var(--amber); stroke-width: 1.7; stroke-dasharray: 4 4; }
-    .chart-area { fill: url(#area); opacity: .26; }
-    .chart-dot { fill: var(--cyan); stroke: #0e1a27; stroke-width: 2; }
-    .right-stack { display: grid; align-content: start; gap: 14px; }
-    .quality-score { display: flex; align-items: center; gap: 16px; margin: 17px 0 13px; }
-    .score-ring { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, var(--panel) 79%, transparent 81% 99%), conic-gradient(var(--green) 0 91%, #263647 91%); }
-    .score-number { font-weight: 750; font-size: 19px; }
-    .score-copy strong { display: block; font-size: 12px; }
-    .score-copy span { color: var(--muted); font-size: 10px; }
-    .quality-bar { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; align-items: center; font-size: 10px; color: #a8b7c8; }
-    .bar-track { height: 5px; background: #223146; border-radius: 5px; overflow: hidden; grid-column: 1 / -1; margin-top: -3px; }
-    .bar-fill { height: 100%; border-radius: inherit; background: var(--green); }
-    .alert-card { border-color: #544326; background: linear-gradient(135deg, #211d16, #141b25 72%); }
-    .alert-head { display: flex; align-items: center; gap: 9px; }
-    .alert-symbol { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 7px; color: var(--amber); background: #372b16; }
-    .alert-symbol svg { width: 15px; height: 15px; }
-    .alert-title { font-size: 11px; font-weight: 650; }
-    .alert-time { color: #9c8b6a; font-size: 9px; margin-top: 2px; }
-    .alert-body { font-size: 10px; line-height: 1.5; color: #b6bdc5; margin: 11px 0; }
-    .alert-actions { display: flex; justify-content: space-between; align-items: center; }
-    .alert-actions span { color: #d6aa59; font-size: 9px; }
-    .ack-button { color: #f0c66f; background: #322816; border-color: #584523; padding: 5px 8px; font-size: 9px; }
-    .ack-button:disabled { opacity: .6; cursor: default; }
-    .stats-list { display: grid; gap: 0; margin-top: 10px; }
-    .stat-line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #1e2c3d; font-size: 10px; }
-    .stat-line span { color: var(--muted); }
-    .stat-line strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .footer-note { color: #62748a; text-align: center; margin-top: 19px; font-size: 9px; }
-    .toast { position: fixed; right: 24px; bottom: 24px; background: #142b25; border: 1px solid #326b52; color: #b3f1cd; padding: 11px 15px; border-radius: 8px; font-size: 11px; box-shadow: 0 10px 35px #0008; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
-    .toast.show { opacity: 1; transform: translateY(0); }
-    @media (max-width: 1050px) {
-      .app { grid-template-columns: 68px minmax(0, 1fr); }
-      aside { padding: 19px 9px; align-items: center; }
-      .brand { padding: 0; }
-      .brand-copy, .nav-label, .nav-text, .system-card { display: none; }
-      nav { margin-top: -13px; width: 100%; }
-      .nav-item { justify-content: center; padding: 11px; }
-      .nav-item svg { width: 19px; height: 19px; }
-      .side-bottom { display: none; }
-      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 760px) {
-      header { height: 60px; padding: 0 17px; }
-      .content { padding: 22px 16px; }
-      .main-grid { grid-template-columns: 1fr; }
-      .right-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .quality-card, .alert-card { min-height: 200px; }
-      .time, .breadcrumb span { display: none; }
-    }
-    @media (max-width: 520px) {
-      .app { grid-template-columns: 1fr; }
-      aside { position: sticky; top: 0; z-index: 3; height: 55px; flex-direction: row; justify-content: space-between; padding: 9px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
-      .brand { display: none; }
-      nav { display: flex; margin: 0; width: auto; gap: 3px; }
-      .nav-item { padding: 8px 12px; }
-      header { height: 53px; }
-      .right-stack { grid-template-columns: 1fr; }
-      .page-heading { align-items: flex-start; flex-direction: column; }
-      .heading-actions { width: 100%; }
-      .metrics { gap: 8px; }
-      .metric { padding: 12px; }
-      .metric-value { font-size: 22px; }
-      .loop-svg { min-height: 170px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside>
+  <main class="page">
+    <header>
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 13h3l2-7 4 13 2-6h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="13" r="1.2" fill="currentColor"/></svg>
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 13h4l2-7 4 13 3-9 2 3h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <div class="brand-copy"><div class="brand-name">AE Smart CDU</div><div class="brand-sub">Thermal systems</div></div>
+        <div><div class="brand-name">AE Smart CDU</div><div class="brand-sub">Cooling loop · CDU-04</div></div>
       </div>
-      <div class="nav-label">Workspace</div>
-      <nav aria-label="Primary navigation">
-        <button class="nav-item active" data-view="Overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg><span class="nav-text">Overview</span></button>
-        <button class="nav-item" data-view="Acoustic sensors"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h3l2-6 4 12 3-9 2 3h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-text">Acoustic sensors</span></button>
-        <button class="nav-item" data-view="Cooling loop"><svg viewBox="0 0 24 24" fill="none"><path d="M6 5v4a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v4M18 5v2M6 17v2M4 5h4M16 5h4M4 19h4M16 19h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="nav-text">Cooling loop</span></button>
-        <button class="nav-item" data-view="Event log"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10M7 8h10M7 12h7M5 3.5h14a1 1 0 0 1 1 1v15l-4-2-4 2-4-2-4 2v-15a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-text">Event log</span></button>
-      </nav>
-      <div class="side-bottom">
-        <div class="system-card">
-          <div class="small">SYSTEM HEALTH</div>
-          <div class="system-status"><i class="dot"></i>Nominal</div>
-          <div class="small">Last sync <span id="sync-time">just now</span></div>
-        </div>
+      <div class="header-meta">
+        <span class="tag sim"><i class="indicator"></i>SIMULATION</span>
+        <span class="tag online"><i class="indicator"></i>LOOP ACTIVE</span>
       </div>
-    </aside>
-    <main>
-      <header>
-        <div class="breadcrumb"><span>Facility / North Hall / </span><strong>CDU-04</strong></div>
-        <div class="header-right">
-          <span class="simulation-pill"><i class="dot" style="background:var(--amber);box-shadow:none"></i>SIMULATION</span>
-          <span class="time" id="clock">--:--:-- UTC</span>
-          <div class="avatar" aria-label="User profile">OP</div>
-        </div>
-      </header>
-      <div class="content">
-        <div class="page-heading">
-          <div><h1>Cooling system overview</h1><div class="subtitle">Acoustic emission monitoring · Pumped two-phase direct-to-chip cooling</div></div>
-          <div class="heading-actions">
-            <button class="button" id="export-button">↓ &nbsp;Export report</button>
-            <button class="button primary" id="simulate-button">↻ &nbsp;Run diagnostics</button>
-          </div>
-        </div>
-        <section class="metrics" aria-label="Key operating metrics">
-          <article class="card metric">
-            <div class="metric-top"><span>THERMAL LOAD</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z" stroke="currentColor" stroke-width="1.6"/><path d="M11 12v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
-            <div class="metric-value">68.4 <span>kW</span></div>
-            <div class="metric-foot"><span class="good">↗ 2.1%</span> vs. previous hour</div>
-          </article>
-          <article class="card metric">
-            <div class="metric-top"><span>SUPPLY / RETURN</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M6 8l6-5 6 5M6 16l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-            <div class="metric-value">18.2° <span>/ 27.6°C</span></div>
-            <div class="metric-foot">Coolant temperature · ΔT 9.4°C</div>
-          </article>
-          <article class="card metric">
-            <div class="metric-top"><span>LOOP PRESSURE</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18a8 8 0 1 1 16 0M12 14l4-5M7 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/></svg></span></div>
-            <div class="metric-value">2.84 <span>bar</span></div>
-            <div class="metric-foot"><span class="good">Within operating band</span> · 2.5–3.2 bar</div>
-          </article>
-          <article class="card metric">
-            <div class="metric-top"><span>AE EVENT RATE</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h3l2-6 4 12 3-9 2 3h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-            <div class="metric-value" id="event-rate">14 <span>events/min</span></div>
-            <div class="metric-foot"><span class="warn">↑ 3 events</span> from 1h baseline</div>
-          </article>
-        </section>
-        <div class="main-grid">
-          <div>
-            <section class="card section-card">
-              <div class="card-heading">
-                <div><div class="card-title">Two-phase cooling loop</div><div class="card-caption">Live process schematic · CDU-04 / Rack row B</div></div>
-                <span class="subtle-tag">Flow path active</span>
-              </div>
-              <div class="loop-wrap">
-                <svg class="loop-svg" viewBox="0 0 700 235" role="img" aria-label="Schematic of the two-phase coolant loop with pump, CDU, chip cold plates, and acoustic emission sensor positions">
-                  <path class="loop-line" d="M142 80H252M380 80H548Q578 80 578 110V155Q578 180 548 180H380M252 180H142Q112 180 112 150V110Q112 80 142 80"/>
-                  <path class="loop-flow" d="M142 80H252M380 80H548Q578 80 578 110V155Q578 180 548 180H380M252 180H142Q112 180 112 150V110Q112 80 142 80"/>
-                  <text class="pipe-label" x="195" y="68">LIQUID SUPPLY</text>
-                  <text class="pipe-label" x="402" y="199">TWO-PHASE RETURN</text>
-                  <rect class="node-box" x="33" y="105" width="95" height="51" rx="8"/>
-                  <circle cx="56" cy="130" r="12" fill="#192d42" stroke="#6ea8ff"/>
-                  <path d="M52 136v-12l10 6-10 6Z" fill="#6ea8ff"/>
-                  <text class="node-label" x="74" y="126">Pump</text><text class="node-sub" x="74" y="140">P-04 · 72%</text>
-                  <rect class="node-box" x="252" y="48" width="128" height="64" rx="8"/>
-                  <path d="M270 65h20v30h-20zM295 65h20v30h-20zM320 65h20v30h-20z" fill="#162d3c" stroke="#40b7c8" stroke-width="1"/>
-                  <text class="node-label" x="348" y="76">CDU</text><text class="node-sub" x="348" y="91">HX-04</text>
-                  <rect class="node-box" x="252" y="150" width="128" height="62" rx="8"/>
-                  <path d="M272 164h88v32h-88z" fill="#17283c" stroke="#5d7ca0"/>
-                  <path d="M282 169v22m14-22v22m14-22v22m14-22v22m14-22v22" stroke="#6ea8ff" stroke-width="2"/>
-                  <text class="node-label" x="316" y="207" text-anchor="middle">Chip cold plates</text>
-                  <rect class="node-box" x="548" y="107" width="118" height="54" rx="8"/>
-                  <path d="M563 120h25v28h-25zm6-6v40m13-40v40" fill="none" stroke="#4ccfdd" stroke-width="1.5"/>
-                  <text class="node-label" x="596" y="128">Phase</text><text class="node-sub" x="596" y="143">separator</text>
-                  <g><circle class="sensor-ring" cx="197" cy="80" r="8"/><circle class="sensor-dot" cx="197" cy="80" r="3"/><text class="pipe-label" x="180" y="101">AE-01</text></g>
-                  <g><circle class="sensor-ring" cx="443" cy="180" r="8"/><circle class="sensor-dot" cx="443" cy="180" r="3"/><text class="pipe-label" x="426" y="161">AE-02</text></g>
-                  <g><circle class="sensor-ring" cx="578" cy="133" r="8"/><circle class="sensor-dot" cx="578" cy="133" r="3"/><text class="pipe-label" x="590" y="176">AE-03</text></g>
-                </svg>
-                <div class="loop-legend"><span class="legend-item"><i class="legend-swatch line"></i>Coolant flow</span><span class="legend-item"><i class="legend-swatch"></i>AE sensor online</span><span class="legend-item"><i class="legend-swatch orange"></i>Attention threshold</span><span class="legend-item">● Values are illustrative simulation data</span></div>
-              </div>
-            </section>
-            <section class="card section-card trend-card">
-              <div class="card-heading">
-                <div><div class="card-title">Acoustic activity &amp; thermal response</div><div class="card-caption">Last 60 minutes · AE event rate correlated with return temperature</div></div>
-                <div class="chart-legend"><span><i style="background:var(--cyan)"></i>AE events/min</span><span><i style="background:var(--amber)"></i>Return temp</span></div>
-              </div>
-              <div class="chart-wrap">
-                <svg viewBox="0 0 700 160" preserveAspectRatio="none" role="img" aria-label="Chart showing acoustic events and return temperature across the last hour">
-                  <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#49d7e8"/><stop offset="1" stop-color="#49d7e8" stop-opacity="0"/></linearGradient></defs>
-                  <line class="gridline" x1="38" y1="24" x2="690" y2="24"/><line class="gridline" x1="38" y1="62" x2="690" y2="62"/><line class="gridline" x1="38" y1="100" x2="690" y2="100"/><line class="gridline" x1="38" y1="138" x2="690" y2="138"/>
-                  <text class="chart-label" x="4" y="27">24</text><text class="chart-label" x="4" y="65">16</text><text class="chart-label" x="10" y="103">8</text><text class="chart-label" x="14" y="141">0</text>
-                  <path class="chart-area" d="M40 104 L94 96 L148 100 L202 78 L256 88 L310 72 L364 82 L418 61 L472 67 L526 46 L580 55 L634 39 L688 47 L688 138 L40 138Z"/>
-                  <path class="chart-ae" d="M40 104 L94 96 L148 100 L202 78 L256 88 L310 72 L364 82 L418 61 L472 67 L526 46 L580 55 L634 39 L688 47"/>
-                  <path class="chart-temp" d="M40 83 L94 79 L148 81 L202 77 L256 74 L310 76 L364 69 L418 67 L472 70 L526 65 L580 61 L634 63 L688 58"/>
-                  <circle class="chart-dot" cx="688" cy="47" r="4"/>
-                  <text class="chart-label" x="38" y="155">21:15</text><text class="chart-label" x="195" y="155">21:30</text><text class="chart-label" x="357" y="155">21:45</text><text class="chart-label" x="518" y="155">22:00</text><text class="chart-label" x="655" y="155">Now</text>
-                </svg>
-              </div>
-            </section>
-          </div>
-          <div class="right-stack">
-            <section class="card section-card quality-card">
-              <div class="card-heading"><div><div class="card-title">Acoustic condition index</div><div class="card-caption">Composite health estimate · 0–100</div></div><span class="subtle-tag">AE MODEL v2.4</span></div>
-              <div class="quality-score"><div class="score-ring"><span class="score-number">91</span></div><div class="score-copy"><strong class="good">Healthy operation</strong><span>Stable signature profile</span></div></div>
-              <div class="quality-bar"><span>Signal quality</span><strong>96%</strong><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><span>Sensor coverage</span><strong>3 / 3</strong><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div></div>
-            </section>
-            <section class="card section-card">
-              <div class="card-heading"><div><div class="card-title">AE sensor channels</div><div class="card-caption">Broadband sensors · 100–900 kHz</div></div><span class="subtle-tag">3 ONLINE</span></div>
-              <div class="sensor-list">
-                <div class="sensor-row"><div class="sensor-glyph"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h3l2-6 4 12 3-9 2 3h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="sensor-info"><div class="sensor-name">AE-01 · Supply manifold</div><div class="sensor-location">Upstream of cold plates</div></div><div class="sensor-reading"><strong>42 <small>dB</small></strong><small>RMS amplitude</small></div><i class="sensor-state"></i></div>
-                <div class="sensor-row"><div class="sensor-glyph"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h3l2-6 4 12 3-9 2 3h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="sensor-info"><div class="sensor-name">AE-02 · Return line</div><div class="sensor-location">Cold-plate outlet header</div></div><div class="sensor-reading"><strong class="warn">58 <small>dB</small></strong><small>RMS amplitude</small></div><i class="sensor-state attention"></i></div>
-                <div class="sensor-row"><div class="sensor-glyph"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h3l2-6 4 12 3-9 2 3h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="sensor-info"><div class="sensor-name">AE-03 · Separator inlet</div><div class="sensor-location">Vapor-liquid separation</div></div><div class="sensor-reading"><strong>47 <small>dB</small></strong><small>RMS amplitude</small></div><i class="sensor-state"></i></div>
-              </div>
-            </section>
-            <section class="card section-card alert-card" id="alert-card">
-              <div class="card-heading">
-                <div class="alert-head"><div class="alert-symbol"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 2.8 19h18.4L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><div class="alert-title" id="alert-title">Elevated acoustic activity</div><div class="alert-time">AE-02 · 22:11:34 UTC</div></div></div>
-                <span class="subtle-tag" style="color:var(--amber);border-color:#5a4827">ADVISORY</span>
-              </div>
-              <div class="alert-body" id="alert-body">Return-line amplitude is above the learned baseline. Correlate with two-phase flow stability before taking action.</div>
-              <div class="alert-actions"><span id="alert-status">● UNACKNOWLEDGED</span><button class="button ack-button" id="ack-button">Acknowledge</button></div>
-            </section>
-            <section class="card section-card">
-              <div class="card-heading"><div><div class="card-title">Loop operating points</div><div class="card-caption">Current snapshot</div></div></div>
-              <div class="stats-list">
-                <div class="stat-line"><span>Coolant mass flow</span><strong>0.82 kg/s</strong></div>
-                <div class="stat-line"><span>Estimated vapor quality</span><strong>0.18</strong></div>
-                <div class="stat-line"><span>Pump speed</span><strong>3,460 rpm</strong></div>
-                <div class="stat-line"><span>Cold-plate ΔP</span><strong>38 kPa</strong></div>
-              </div>
-            </section>
-          </div>
-        </div>
-        <div class="footer-note">Prototype interface · All telemetry and controls are simulated; not connected to physical equipment.</div>
+    </header>
+
+    <section class="heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Two-phase cooling loop</h1>
+        <p class="intro">Pumped direct-to-chip cooling · Acoustic emission monitoring</p>
       </div>
-    </main>
-  </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>
-    const clock = document.getElementById("clock");
-    const syncTime = document.getElementById("sync-time");
-    const toast = document.getElementById("toast");
-    let toastTimer;
-    function updateClock() {
-      clock.textContent = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-      }).format(new Date()) + " UTC";
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
-    document.getElementById("ack-button").addEventListener("click", (event) => {
-      event.currentTarget.disabled = true;
-      event.currentTarget.textContent = "Acknowledged";
-      document.getElementById("alert-status").textContent = "✓ ACKNOWLEDGED";
-      document.getElementById("alert-status").style.color = "var(--green)";
-      showToast("Advisory acknowledged · logged to event history");
-    });
-    document.getElementById("simulate-button").addEventListener("click", (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      button.textContent = "Running…";
-      document.getElementById("alert-title").textContent = "Diagnostic in progress";
-      document.getElementById("alert-body").textContent = "Simulated AE sensor self-check and two-phase loop consistency check are running.";
-      document.getElementById("alert-status").textContent = "● CHECKING CHANNELS";
-      document.getElementById("alert-status").style.color = "var(--cyan)";
-      window.setTimeout(() => {
-        button.disabled = false;
-        button.innerHTML = "↻ &nbsp;Run diagnostics";
-        document.getElementById("alert-title").textContent = "Elevated acoustic activity";
-        document.getElementById("alert-body").textContent = "Return-line amplitude is above the learned baseline. Correlate with two-phase flow stability before taking action.";
-        document.getElementById("alert-status").textContent = "● UNACKNOWLEDGED";
-        document.getElementById("alert-status").style.color = "";
-        document.getElementById("ack-button").disabled = false;
-        document.getElementById("ack-button").textContent = "Acknowledge";
-        showToast("Diagnostics complete · 3/3 sensors responsive");
-      }, 1400);
-    });
-    document.getElementById("export-button").addEventListener("click", () => {
-      const report = [
-        "AE Smart CDU · CDU-04 simulated status report",
-        "Generated: " + new Date().toISOString(),
-        "Thermal load: 68.4 kW",
-        "Supply / return: 18.2 / 27.6 C",
-        "Loop pressure: 2.84 bar",
-        "AE event rate: 14 events/min",
-        "Acoustic condition index: 91 / 100",
-        "All telemetry is illustrative simulation data."
-      ].join("\n");
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([report], { type: "text/plain" }));
-      link.download = "cdu-04-simulated-report.txt";
-      link.click();
-      URL.revokeObjectURL(link.href);
-      showToast("Simulation report exported");
-    });
-    document.querySelectorAll(".nav-item").forEach((item) => {
-      item.addEventListener("click", () => {
-        document.querySelectorAll(".nav-item").forEach((nav) => {
-          nav.classList.remove("active");
-          nav.removeAttribute("aria-current");
-        });
-        item.classList.add("active");
-        item.setAttribute("aria-current", "page");
-        const view = item.dataset.view;
-        document.querySelector("h1").textContent = view === "Overview" ? "Cooling system overview" : view;
-        showToast(view + " view selected · prototype navigation");
-      });
-    });
-    function showToast(message) {
-      toast.textContent = message;
-      toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
-    }
-    window.setInterval(() => { syncTime.textContent = "just now"; }, 30000);
-  </script>
+      <div class="unit">FACILITY / NORTH HALL<strong>Rack row B · CDU-04</strong></div>
+    </section>
+
+    <section class="readings" aria-label="Loop operating readings">
+      <article class="reading"><div class="reading-label">Thermal load</div><div class="reading-value">68.4 <small>kW</small></div></article>
+      <article class="reading"><div class="reading-label">Supply / return</div><div class="reading-value">18.2° <small>/ 27.6°C</small></div></article>
+      <article class="reading"><div class="reading-label">Loop pressure</div><div class="reading-value">2.84 <small>bar</small></div></article>
+      <article class="reading"><div class="reading-label">Mass flow</div><div class="reading-value">0.82 <small>kg/s</small></div></article>
+    </section>
+
+    <section class="diagram-card" aria-labelledby="diagram-title">
+      <div class="diagram-head">
+        <div><div class="diagram-title" id="diagram-title">Refrigerant circuit</div><div class="diagram-caption">Flow path and acoustic emission sensor positions</div></div>
+        <div class="direction"><b>→</b> liquid supply &nbsp;·&nbsp; <b>←</b> two-phase return</div>
+      </div>
+      <svg class="diagram" viewBox="0 0 1000 370" role="img" aria-labelledby="loop-title loop-desc">
+        <title id="loop-title">Pumped two-phase direct-to-chip cooling loop</title>
+        <desc id="loop-desc">The pump sends liquid refrigerant through the CDU heat exchanger to chip cold plates. The two-phase return flows to a phase separator, then recirculates to the pump. Three acoustic emission sensors monitor the supply, cold-plate return, and separator inlet.</desc>
+        <defs>
+          <marker id="arrow-supply" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="flow-mark" d="M0 0 10 5 0 10Z"/></marker>
+          <marker id="arrow-return" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#79aefa" d="M0 0 10 5 0 10Z"/></marker>
+        </defs>
+        <!-- Closed loop: pump → CDU → cold plates → separator → pump -->
+        <path class="pipe" d="M160 184H300M455 184H776Q810 184 810 218V268M735 300H455M300 300H154Q120 300 120 266V219Q120 184 154 184"/>
+        <path class="flow" marker-end="url(#arrow-supply)" d="M160 184H300M455 184H766"/>
+        <path class="flow return-flow" marker-end="url(#arrow-return)" d="M735 300H465M300 300H164"/>
+        <path class="flow" marker-end="url(#arrow-supply)" d="M120 260V225"/>
+        <path class="flow return-flow" marker-end="url(#arrow-return)" d="M810 224V259"/>
+
+        <text class="pipe-label" x="195" y="158">LIQUID SUPPLY</text>
+        <text class="pipe-label" x="506" y="326">TWO-PHASE RETURN</text>
+
+        <!-- Pump -->
+        <rect class="component" x="35" y="207" width="130" height="65" rx="10"/>
+        <circle cx="67" cy="239" r="18" fill="#192d40" stroke="#7199c0" stroke-width="1.4"/>
+        <path d="M62 229v20l16-10-16-10Z" fill="#79aefa"/>
+        <text class="component-label" x="94" y="235">Pump</text>
+        <text class="component-detail" x="94" y="252">P-04 · 3,460 rpm</text>
+
+        <!-- CDU heat exchanger -->
+        <rect class="component" x="300" y="140" width="155" height="88" rx="10"/>
+        <text class="component-label" x="377" y="164" text-anchor="middle">CDU heat exchanger</text>
+        <text class="component-detail" x="377" y="181" text-anchor="middle">HX-04</text>
+        <path d="M329 198v16m13-16v16m13-16v16m13-16v16m13-16v16m13-16v16" stroke="#51d6df" stroke-width="2" opacity=".8"/>
+        <path d="M329 195h66" stroke="#38536b" stroke-width="1"/>
+
+        <!-- Parallel direct-to-chip cold plates -->
+        <rect class="component" x="492" y="226" width="204" height="100" rx="10"/>
+        <text class="component-label" x="594" y="250" text-anchor="middle">Direct-to-chip cold plates</text>
+        <text class="component-detail" x="594" y="267" text-anchor="middle">Parallel evaporator branches</text>
+        <path d="M518 283h152M518 296h152M518 309h152" stroke="#38536b" stroke-width="2" stroke-linecap="round"/>
+        <path d="M531 283v26m42-26v26m42-26v26m42-26v26" stroke="#79aefa" stroke-width="2" opacity=".8"/>
+
+        <!-- Phase separator -->
+        <rect class="component" x="755" y="140" width="150" height="120" rx="10"/>
+        <text class="component-label" x="830" y="163" text-anchor="middle">Phase separator</text>
+        <text class="component-detail" x="830" y="180" text-anchor="middle">Vapor / liquid split</text>
+        <path d="M793 197h74v43h-74z" fill="#102230" stroke="#38536b"/>
+        <path d="M793 219q18-10 37 0t37 0" fill="none" stroke="#51d6df" stroke-width="2"/>
+        <path d="M809 210v-8m18 8v-8m18 8v-8" stroke="#79aefa" stroke-width="2" stroke-linecap="round"/>
+        <text class="component-detail" x="830" y="253" text-anchor="middle">Vapor disengagement</text>
+
+        <!-- AE sensors -->
+        <g aria-label="AE-01 supply sensor">
+          <circle class="sensor-halo" cx="230" cy="184" r="10"/><circle class="sensor-core" cx="230" cy="184" r="3.5"/>
+          <text class="sensor-text" x="212" y="211">AE-01</text>
+        </g>
+        <g aria-label="AE-02 cold-plate return sensor">
+          <circle class="sensor-halo" cx="594" cy="300" r="10"/><circle class="sensor-core" cx="594" cy="300" r="3.5"/>
+          <text class="sensor-text" x="575" y="286">AE-02</text>
+        </g>
+        <g aria-label="AE-03 separator inlet sensor">
+          <circle class="sensor-halo" cx="810" cy="184" r="10"/><circle class="sensor-core" cx="810" cy="184" r="3.5"/>
+          <text class="sensor-text" x="827" y="207">AE-03</text>
+        </g>
+      </svg>
+      <div class="loop-caption">
+        <span class="legend"><i class="legend-dot"></i>Liquid supply</span>
+        <span class="legend"><i class="legend-dot blue"></i>Two-phase return</span>
+        <span class="legend"><i class="legend-dot amber"></i>AE activity elevated at AE-02</span>
+        <span class="legend-note">Illustrative simulation · Not connected to equipment</span>
+      </div>
+    </section>
+
+    <section class="bottom" aria-label="Acoustic emission sensor readings">
+      <div class="sensor-strip">
+        <div class="sensor-chip"><i class="indicator"></i><b>AE-01</b><span>42 dB</span></div>
+        <div class="sensor-chip"><i class="indicator" style="background:var(--amber);box-shadow:0 0 8px #f5bb6066"></i><b>AE-02</b><span>58 dB · elevated</span></div>
+        <div class="sensor-chip"><i class="indicator"></i><b>AE-03</b><span>47 dB</span></div>
+      </div>
+      <div class="note">Acoustic readings shown for demonstration only.</div>
+    </section>
+  </main>
 </body>
 </html>
